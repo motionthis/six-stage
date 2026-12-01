@@ -275,7 +275,7 @@ def main():
             for rule in signals.RULES
         }
         data = {
-            "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),   # UTC
             "asOf": min(a["date"] for a in periods[DEFAULT_PERIOD]["assets"].values()),
             "periods": periods,
             "watch": fetch_watchlist(),

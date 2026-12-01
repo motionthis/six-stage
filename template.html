@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ff9f1a">
-<meta name="description" content="Live six-stage business cycle reading for US bonds, stocks and commodities.">
+<meta name="description" content="Daily six-stage business cycle reading for US bonds, stocks and commodities.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -122,6 +122,9 @@ nav a.on svg { color: var(--accent); }
   background: var(--surface); color: var(--side-muted); cursor: pointer; font-size: 13px; font-weight: 700;
 }
 .side-foot button[aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.side-foot.cal-pick { margin-top: -8px; }
+.side-foot.cal-pick button { height: 36px; font-size: 12.5px; }
+.side-foot.cal-pick[hidden] { display: none; }
 
 @media (max-width: 960px) {
   .app { grid-template-columns: 1fr; padding: 12px; gap: 16px; }
@@ -134,6 +137,7 @@ nav a.on svg { color: var(--accent); }
   nav a.on { border-bottom-color: var(--accent); }
   nav a svg { display: none; }
   .side-foot { margin: 0; margin-inline-start: auto; }
+  .side-foot.cal-pick { margin: 0; }
 }
 
 /* Top bar */
@@ -795,6 +799,10 @@ table.deep-tab tr.bad td:last-child b { color: var(--down); }
       <button id="lang-fa" type="button">فا</button>
       <button id="lang-en" type="button">EN</button>
     </div>
+    <div class="side-foot cal-pick" id="cal-pick" role="group" aria-label="تقویم">
+      <button id="cal-fa" type="button">شمسی</button>
+      <button id="cal-gr" type="button">میلادی</button>
+    </div>
   </aside>
 
   <main class="main">
@@ -1110,7 +1118,7 @@ const T = {
   fa: {
     dir: "rtl",
     title: "چرخه اقتصادی شش‌مرحله‌ای",
-    sub: "مرحله فعلی از روی قیمت واقعی اوراق قرضه، سهام و کالاها تخمین زده می‌شود. روی هر مرحله بزنید تا جزئیاتش را ببینید.",
+    sub: "مرحله فعلی از روی روند قیمت اوراق قرضه، سهام و کالاها تخمین زده می‌شود. روی هر مرحله بزنید تا جزئیاتش را ببینید.",
     assets: { bonds: "اوراق قرضه", stocks: "سهام", commodities: "کالاها" },
     stage: "مرحله",
     expansion: "رونق", contraction: "رکود",
@@ -1134,11 +1142,11 @@ const T = {
       ["نزدیک اوج", "بالا", "بالا"],
       ["در حال کاهش", "نزدیک اوج", "نزدیک اوج"],
     ],
-    live: "تخمین زنده از بازار",
+    live: "آخرین برآورد بازار",
     liveStage: (s, n) => `${s}: ${n}`,
     liveMixed: (list) => `سیگنال‌ها هم‌خوان نیستند. نزدیک‌ترین مرحله‌ها: ${list}`,
     asOf: (d) => `داده تا ${d}`,
-    built: (d) => `ساخته‌شده ${d}`,
+    built: (d) => `ساخته‌شده ${T.fa.date(d.slice(0, 10))}، ساعت ${d.slice(11).replace(/\d/g, (c) => "۰۱۲۳۴۵۶۷۸۹"[c])} (UTC)`,
     stale: "دریافت قیمت ممکن نشد؛ این صفحه آخرین داده ذخیره‌شده را نشان می‌دهد.",
     price: "قیمت", ma: (m) => `میانگین ${Number(m).toLocaleString("fa-IR")} ماهه`, gap: "فاصله",
     keyPrice: "قیمت", keyMa: (m) => `میانگین ${Number(m).toLocaleString("fa-IR")} ماهه`,
@@ -1167,17 +1175,17 @@ const T = {
       { strategy: "اول دفاع، بعد آماده شدن برای بهبود.",
         focus: ["اوراق خزانه بلندمدت (TLT، IEF): کاهش نرخ بهره قیمتشان را بالا می‌برد", "طلا (GLD) و خدمات عمومی (XLU) به‌عنوان دارایی دفاعی", "نگه داشتن نقد برای خرید سهام در ادامه"],
         reduce: ["سهام چرخه‌ای و کالاها که هنوز نزولی‌اند", "نفت و فلزات صنعتی"],
-        prepare: ["فهرستی از سهام باکیفیت و بخش‌های اول چرخه (مالی، کالاهای غیرضروری، شرکت‌های کوچک) آماده کنید", "برنامه بریزید که سهام را پله‌پله بخرید، نه یک‌جا", "از قبل تصمیم بگیرید چه مقدار از نقدتان به سهام می‌رود"] },
+        prepare: ["فهرستی از سهام باکیفیت و بخش‌های اول چرخه (مالی، کالاها و خدمات مصرفی اختیاری، شرکت‌های کوچک) آماده کنید", "برنامه بریزید که سهام را پله‌پله بخرید، نه یک‌جا", "از قبل تصمیم بگیرید چه مقدار از نقدتان به سهام می‌رود"] },
       { strategy: "خرید سهام وقتی خبرها هنوز بد است.",
-        focus: ["سهام، به‌خصوص بخش‌های اول چرخه: مالی (XLF)، کالاهای غیرضروری (XLY)، شرکت‌های کوچک (IWM)، فناوری (QQQ)", "اوراق قرضه را نگه دارید؛ هنوز صعودی‌اند", "طلا اغلب هنوز قوی است"],
+        focus: ["سهام، به‌خصوص بخش‌های اول چرخه: مالی (XLF)، کالاها و خدمات مصرفی اختیاری (XLY)، شرکت‌های کوچک (IWM)، فناوری (QQQ)", "اوراق قرضه را نگه دارید؛ هنوز صعودی‌اند", "طلا اغلب هنوز قوی است"],
         reduce: ["نقد زیاد؛ بازده آن حالا از سهام و اوراق کمتر است", "کالاها که هنوز برنگشته‌اند"],
         prepare: ["موقعیت کوچکی در کالاها و فلزات صنعتی (مس، نقره) باز کنید", "بخش‌های صنعتی و مواد اولیه را برای مرحله بعد بررسی کنید", "کم‌کم سررسید اوراق قرضه را کوتاه‌تر کنید"] },
       { strategy: "کاملاً سرمایه‌گذاری‌شده بمانید؛ هر سه دارایی صعودی‌اند.",
-        focus: ["سهام همچنان دارایی اصلی است، با تمرکز بر فناوری (XLK) و صنعتی (XLI)", "اضافه کردن کالاها: مس (CPER)، نقره (SLV)، سبد کالاها (DBC)", "اوراق ضدتورم (TIP) به‌جای اوراق بلندمدت معمولی"],
+        focus: ["سهام همچنان دارایی اصلی است، با تمرکز بر فناوری (XLK) و صنعتی (XLI)", "اضافه کردن کالاها: مس (CPER)، نقره (SLV)، سبد کالاها (DBC)", "اوراق خزانه مصون از تورم (TIP) به‌جای اوراق بلندمدت معمولی"],
         reduce: ["اوراق بلندمدت؛ بهترین سودشان گذشته است", "بخش‌های دفاعی (خدمات عمومی، کالاهای ضروری) که در دوره بهبود عقب می‌مانند"],
-        prepare: ["پول اوراق را از بلندمدت به کوتاه‌مدت یا ضدتورم ببرید", "سهم انرژی و مواد اولیه را بیشتر کنید", "سطح قیمتی برای فروش اوراق بلندمدت (حد ضرر) تعیین کنید"] },
+        prepare: ["پول اوراق را از بلندمدت به کوتاه‌مدت یا مصون از تورم ببرید", "سهم انرژی و مواد اولیه را بیشتر کنید", "سطح قیمتی برای فروش اوراق بلندمدت (حد ضرر) تعیین کنید"] },
       { strategy: "از رشد و تورم سود ببرید؛ از اوراق بلندمدت خارج شوید.",
-        focus: ["سهام چرخه‌ای: صنعتی (XLI)، مواد اولیه (XLB)، انرژی (XLE)", "کالاها و نفت (DBC، USO)", "اوراق کوتاه‌مدت و ضدتورم (SHY، TIP)"],
+        focus: ["سهام چرخه‌ای: صنعتی (XLI)، مواد اولیه (XLB)، انرژی (XLE)", "کالاها و نفت (DBC، USO)", "اوراق کوتاه‌مدت و مصون از تورم (SHY، TIP)"],
         reduce: ["اوراق بلندمدت (TLT) که با بالا رفتن نرخ بهره افت می‌کنند", "سهام حساس به نرخ بهره مثل خدمات عمومی"],
         prepare: ["بخشی از سود سهامی را که بیشترین رشد را داشته‌اند برداشت کنید", "کم‌کم به سمت بخش‌های دفاعی بروید: کالاهای ضروری (XLP)، سلامت (XLV)", "حد ضرر سهام را نزدیک‌تر کنید"] },
       { strategy: "سود سهام را حفظ کنید؛ بگذارید کالاها ادامه دهند.",
@@ -1204,13 +1212,13 @@ const T = {
     flipped: "این دارایی جهتش را عوض کرده؛ مرحله بعد ممکن است شروع شده باشد.",
     nextNote: "خلاصه‌ای از الگوهای کلی مدل پرینگ است، نه توصیه سرمایه‌گذاری شخصی.",
     brand: "چرخه شش‌مرحله‌ای",
-    nav: ["امروز", "خرید عمیق", "دارایی‌ها", "نقشه بخش‌ها", "بعدش چه می‌شود", "قیمت‌های زنده", "اقتصاد", "قیمت و مراحل", "تاریخچه", "نمودار چرخه", "جزئیات مرحله", "چرخش بخش‌ها", "آزمون راهبرد"],
+    nav: ["امروز", "خرید عمیق", "دارایی‌ها", "نقشه بخش‌ها", "بعدش چه می‌شود", "آخرین قیمت‌ها", "اقتصاد", "قیمت و مراحل", "تاریخچه", "نمودار چرخه", "جزئیات مرحله", "چرخش بخش‌ها", "آزمون راهبرد"],
     afterT: "بعدش چه می‌شود",
     afterSub: (s, a, b) => `در گذشته، پس از هر پایان ماهی که بازار در ${s} بود، چه اتفاقی افتاد؟ داده ماهانه از ${a} تا ${b}.`,
-    afterRetT: "بازده بعدی (میانگین و درصد دفعات مثبت)",
+    afterRetT: "بازده بعدی (میانگین و درصد موارد مثبت)",
     afterCols: ["", "۳ ماه بعد", "۶ ماه بعد", "۱۲ ماه بعد"],
     afterAssets: { stocks: "سهام (S&P 500)", bonds: "اوراق بلندمدت", commodities: "کالاها", gold: "طلا" },
-    afterPos: (p) => `${p}٪ دفعات مثبت`,
+    afterPos: (p) => `${p}٪ موارد مثبت`,
     afterAll: (v) => `همه ماه‌ها: ${v}`,
     afterNone: "داده کافی نیست",
     afterWarn: (m, e) => `نمونه کوچک: این مرحله فقط ${m} ماه در ${e} دوره جداگانه رخ داده است. این اعداد را با احتیاط بخوانید.`,
@@ -1231,6 +1239,7 @@ const T = {
       "خرید پله‌ای. سهام تخفیف زیادی دارد؛ خرید را در چند ماه پخش کنید.",
       "خرید عمیق. طبق تاریخچه، این یکی از بهترین زمان‌های خرید سهام بوده است.",
     ],
+    deepVerdictFresh: "خرید پله‌ای. مرحله ۲ تازه شروع شده که در گذشته زمان خوبی برای سهام بوده است، ولی ترس بازار بالا نیست و سهام تخفیف زیادی ندارد؛ پس این خرید عمیق نیست.",
     deepWait: "ترس شدید است، ولی چرخه در دوره افت است. در ۲۰۰۱ و ۲۰۰۸ سهام باز هم پایین‌تر رفت؛ صبر کنید تا مرحله ۲ شروع شود یا VIX دوباره زیر ۳۰ بیاید.",
     deepFearT: "ترس بازار (VIX)",
     deepFear: (now, peak, d) => `VIX امروز ${now}. بالاترین بسته‌شدن در یک ماه اخیر: ${peak} (${d}).`,
@@ -1249,7 +1258,7 @@ const T = {
     deepPriceLv: ["نزدیک سقف (کمتر از ۱۰٪)", "اصلاح (۱۰ تا ۲۰٪)", "بازار نزولی (۲۰ تا ۳۰٪)", "تخفیف عمیق (بیش از ۳۰٪)"],
     deepCycleT: "فیلتر چرخه",
     deepCycleLv: { fresh: "شروع مرحله ۲", healthy: "چرخه سالم", late: "اواخر چرخه", down: "دوره افت", mixed: "مختلط" },
-    deepFresh: (k) => `مرحله ۲ از ${k} ماه پیش شروع شده است: قوی‌ترین نشانه خرید سهام.`,
+    deepFresh: (k) => `مرحله ۲ از ${k} ماه پیش شروع شده است. در گذشته، ماه‌های اول مرحله ۲ زمان خوبی برای سهام بوده است.`,
     deepHealthy: (s) => `${s}. در مراحل ۲ تا ۴، جهش VIX یک ترس گذرا بوده است، نه سقوط.`,
     deepLate: (s) => `${s}. اواخر چرخه است؛ جهش VIX در این زمان احتیاط بیشتری می‌خواهد.`,
     deepDown: (s) => `${s}. دوره افت است؛ صبر کنید تا سهام رو به بالا برگردد (مرحله ۲).`,
@@ -1334,7 +1343,7 @@ const T = {
     econStale: "دریافت داده اقتصادی ممکن نشد؛ آخرین داده ذخیره‌شده نمایش داده می‌شود.",
     nextEcon: (score, agree) => agree == null ? `اقتصاد: امتیاز ${score} از ۴، جهت روشن نیست.` : agree ? `اقتصاد: امتیاز ${score} از ۴، با این مرحله هم‌خوان است.` : `اقتصاد: امتیاز ${score} از ۴، با این مرحله هم‌خوان نیست.`,
     stratTitle: "آزمون راهبرد",
-    stratKicker: (p, r) => `اگر از دهه ۱۹۹۰ هر ماه طبق وزن‌های پرینگ برای مرحله جاری سرمایه‌گذاری می‌کردید چه می‌شد؟ با میانگین ${p} ماهه و قاعده «${r}»، پس از کسر ۰٫۱٪ هزینه معامله. در ماه‌های سیگنال مختلط، ترکیب قبلی حفظ می‌شود.`,
+    stratKicker: (p, r) => `اگر از دهه ۱۹۹۰ هر ماه طبق توصیه‌های پرینگ برای مرحله جاری سرمایه‌گذاری می‌کردید چه می‌شد؟ وزن‌ها را خود این سایت ساخته است: «افزایش وزن» ۲ امتیاز، «خنثی» ۱ و «کاهش وزن» ۰؛ این عددها از پرینگ نیست. با میانگین ${p} ماهه و قاعده «${r}»، پس از کسر ۰٫۱٪ هزینه معامله. در ماه‌های سیگنال مختلط، ترکیب قبلی حفظ می‌شود.`,
     stratNames: { pring: "راهبرد شش‌مرحله‌ای", trend: "روند ساده (سهام یا نقد)", spy: "خرید و نگهداری S&P 500", sixty: "۶۰٪ سهام / ۴۰٪ اوراق", equal: "وزن برابر (۴ دارایی)" },
     wStage: "مرحله",
     statCols: ["راهبرد", "بازده سالانه", "نوسان سالانه", "بیشترین افت", "نسبت شارپ", "۱ دلار شد"],
@@ -1398,7 +1407,7 @@ const T = {
     recTitle: "معمولاً در این مرحله چه جواب می‌دهد",
     rec: [
       "اوراق قرضه بلندمدت دولتی را ترجیح دهید؛ با کاهش نرخ بهره قیمتشان بالا می‌رود. سهم سهام و کالاها را کم نگه دارید. بخش‌های دفاعی مثل خدمات عمومی بهتر دوام می‌آورند و طلا معمولاً در همین مرحله قوی می‌شود.",
-      "اوراق قرضه را نگه دارید و پیش از آنکه بهبود اقتصاد آشکار شود سهام اضافه کنید. بخش‌های حساس به نرخ بهره و اول چرخه (مالی، کالاهای غیرضروری، شرکت‌های کوچک، فناوری) معمولاً پیشتازند. کالاها هنوز عقب‌اند.",
+      "اوراق قرضه را نگه دارید و پیش از آنکه بهبود اقتصاد آشکار شود سهام اضافه کنید. بخش‌های حساس به نرخ بهره و اول چرخه (مالی، کالاها و خدمات مصرفی اختیاری، شرکت‌های کوچک، فناوری) معمولاً پیشتازند. کالاها هنوز عقب‌اند.",
       "هر سه دارایی بالا می‌روند. سهام معمولاً قوی‌ترین است؛ کم‌کم کالاها و فلزات صنعتی مثل مس و نقره را اضافه کنید. با جلو رفتن این مرحله، سررسید اوراق قرضه را کوتاه‌تر کنید.",
       "با بالا رفتن نرخ بهره، اوراق بلندمدت را کم کنید؛ اوراق محافظت‌شده در برابر تورم بهتر دوام می‌آورند. در سهام بمانید با تمرکز بر بخش‌های چرخه‌ای: صنعتی، مواد اولیه، انرژی. کالاها دارایی اصلی‌اند.",
       "با سقف زدن سهام، سهم آن را کم کنید و به سمت بخش‌های دفاعی (کالاهای ضروری، سلامت) بروید. کالاها، به‌خصوص انرژی و فلزات، معمولاً آخر از همه سقف می‌زنند. نقد و اوراق کوتاه‌مدت را بیشتر کنید.",
@@ -1420,15 +1429,15 @@ const T = {
     fit: { good: "مناسب این مرحله و صعودی", warn: "مناسب این مرحله، هنوز صعودی نیست", off: "صعودی، خارج از مرحله معمولش", out: "خارج از مرحله معمول" },
     groups: { bonds: "اوراق قرضه", stocks: "شاخص‌های سهام", sectors: "بخش‌های بازار سهام", metals: "فلزات", commodities: "کالاها و انرژی", currency: "ارز" },
     noData: "داده دریافت نشد",
-    note: "روش: هر دارایی وقتی قیمتش بالای میانگین متحرک انتخاب‌شده (۳، ۶، ۱۲ یا ۱۸ ماه) است صعودی حساب می‌شود. ۱۲ ماه همان قاعده پرینگ است. قیمت‌ها از Yahoo Finance و تعدیل‌شده با سود نقدی‌اند. نزدیک میانگین، سیگنال ممکن است مدام عوض شود. پیشنهادهای هر مرحله و مراحل قوی هر دارایی، الگوهای کلی تاریخی بر اساس مدل پرینگ و چرخش بخش‌های بازارند و در هر چرخه فرق می‌کنند. این ابزار آموزشی است، نه توصیه سرمایه‌گذاری شخصی.",
+    note: "روش: هر دارایی وقتی قیمتش بالای میانگین متحرک انتخاب‌شده (۳، ۶، ۱۲ یا ۱۸ ماه) است صعودی حساب می‌شود. ۱۲ ماه همان قاعده پرینگ است. این نسخه‌ای ساده‌شده از مدل پرینگ است که فقط سه صندوق (IEF برای اوراق، SPY برای سهام و DBC برای کالاها) را می‌سنجد؛ روش خود پرینگ شاخص‌های بیشتری به کار می‌برد، پس نتیجه‌ها ممکن است فرق کند. مراحل همیشه به‌ترتیب نمی‌آیند و گاهی مرحله‌ای جا می‌افتد. قیمت‌ها از Yahoo Finance و تعدیل‌شده با سود نقدی‌اند. نزدیک میانگین، سیگنال ممکن است مدام عوض شود. پیشنهادهای هر مرحله و مراحل قوی هر دارایی، الگوهای کلی تاریخی بر اساس مدل پرینگ و چرخش بخش‌های بازارند و در هر چرخه فرق می‌کنند. این ابزار آموزشی است، نه توصیه سرمایه‌گذاری شخصی.",
     num: (n) => n.toLocaleString("fa-IR"),
     fmt: (n, d = 2) => n.toLocaleString("fa-IR", { minimumFractionDigits: d, maximumFractionDigits: d }),
-    date: (s) => new Date(s + "T12:00:00").toLocaleDateString("fa-IR", { year: "numeric", month: "long", day: "numeric" }),
+    date: (s) => new Date(s + "T12:00:00").toLocaleDateString(LOC(), { year: "numeric", month: "long", day: "numeric" }),
   },
   en: {
     dir: "ltr",
     title: "Six-Stage Business Cycle",
-    sub: "The current stage is estimated from real bond, stock and commodity prices. Select a stage to see what is happening in it.",
+    sub: "The current stage is estimated from the price trends of bonds, stocks and commodities. Select a stage to see what is happening in it.",
     assets: { bonds: "Bonds", stocks: "Stocks", commodities: "Commodities" },
     stage: "Stage",
     expansion: "Expansion", contraction: "Contraction",
@@ -1452,11 +1461,11 @@ const T = {
       ["Near peak", "High", "High"],
       ["Slowing", "Near peak", "Near peak"],
     ],
-    live: "Live market reading",
+    live: "Latest market reading",
     liveStage: (s, n) => `${s}: ${n}`,
     liveMixed: (list) => `Signals are mixed. Closest stages: ${list}`,
     asOf: (d) => `Prices as of ${d}`,
-    built: (d) => `built ${d}`,
+    built: (d) => `built ${T.en.date(d.slice(0, 10))}, ${d.slice(11)} UTC`,
     stale: "Couldn't fetch new prices, so this page shows the last saved data.",
     price: "Price", ma: (m) => `${m}-mo avg`, gap: "Gap",
     keyPrice: "Price", keyMa: (m) => `${m}-month average`,
@@ -1522,7 +1531,7 @@ const T = {
     flipped: "This asset has already turned; the next stage may be starting.",
     nextNote: "A summary of general patterns from Pring's model, not personal investment advice.",
     brand: "Six-Stage",
-    nav: ["Today", "Deep buy", "Assets", "Sector playbook", "What happens next", "Live prices", "Economy", "Price & stages", "History", "Cycle chart", "Stage details", "Sector rotation", "Strategy test"],
+    nav: ["Today", "Deep buy", "Assets", "Sector playbook", "What happens next", "Latest prices", "Economy", "Price & stages", "History", "Cycle chart", "Stage details", "Sector rotation", "Strategy test"],
     afterT: "What happens next",
     afterSub: (s, a, b) => `What happened after every month-end the market spent in ${s}? Monthly data from ${a} to ${b}.`,
     afterRetT: "Returns afterwards (average and share of times positive)",
@@ -1549,6 +1558,7 @@ const T = {
       "Buy in steps. Stocks are deeply discounted; spread your buying over several months.",
       "Deep buy. In the past, this has been one of the best times to buy stocks.",
     ],
+    deepVerdictFresh: "Buy in steps. Stage 2 has just begun, which in the past was a good time for stocks, but fear isn't high and stocks aren't deeply discounted, so this is not a deep buy.",
     deepWait: "Fear is extreme, but the cycle is in a downturn. In 2001 and 2008 stocks kept falling; wait for stage 2 or for VIX to drop back below 30.",
     deepFearT: "Fear (VIX)",
     deepFear: (now, peak, d) => `VIX is ${now} today. Highest close in the last month: ${peak} (${d}).`,
@@ -1567,7 +1577,7 @@ const T = {
     deepPriceLv: ["Near the high (under 10%)", "Correction (10–20%)", "Bear market (20–30%)", "Deep discount (30%+)"],
     deepCycleT: "Cycle filter",
     deepCycleLv: { fresh: "Stage 2 just began", healthy: "Healthy cycle", late: "Late cycle", down: "Downturn", mixed: "Mixed" },
-    deepFresh: (k) => `Stage 2 began ${k} month(s) ago: the strongest buy sign for stocks.`,
+    deepFresh: (k) => `Stage 2 began ${k} month(s) ago. In the past, the first months of stage 2 were a good time for stocks.`,
     deepHealthy: (s) => `${s}. In stages 2–4, VIX spikes were short scares, not crashes.`,
     deepLate: (s) => `${s}. Late in the cycle, a VIX spike needs more caution.`,
     deepDown: (s) => `${s}. A downturn: wait for stocks to turn up (stage 2).`,
@@ -1652,7 +1662,7 @@ const T = {
     econStale: "Couldn't fetch new economic data, so this shows the last saved reading.",
     nextEcon: (score, agree) => agree == null ? `Economy: score ${score} of 4, no clear direction.` : agree ? `Economy: score ${score} of 4, agrees with this stage.` : `Economy: score ${score} of 4, disagrees with this stage.`,
     stratTitle: "Strategy test",
-    stratKicker: (p, r) => `What if you had invested each month using Pring's weights for the current stage, since the 1990s? Uses the ${p}-month average and the "${r}" rule, after 0.1% trading costs. In months with mixed signals the previous mix is kept.`,
+    stratKicker: (p, r) => `What if you had invested each month following Pring's calls for the current stage, since the 1990s? The weights are this site's own: overweight scores 2, neutral 1, underweight 0. Pring doesn't give these numbers. Uses the ${p}-month average and the "${r}" rule, after 0.1% trading costs. In months with mixed signals the previous mix is kept.`,
     stratNames: { pring: "Six-stage strategy", trend: "Simple trend (stocks or cash)", spy: "Buy and hold S&P 500", sixty: "60% stocks / 40% bonds", equal: "Equal weight (4 assets)" },
     wStage: "Stage",
     statCols: ["Strategy", "Return / yr", "Volatility / yr", "Max drawdown", "Sharpe ratio", "$1 grew to"],
@@ -1738,7 +1748,7 @@ const T = {
     fit: { good: "Fits this stage, rising", warn: "Fits this stage, not rising yet", off: "Rising outside its usual stage", out: "Outside its usual stage" },
     groups: { bonds: "Bonds", stocks: "Stock indexes", sectors: "Stock sectors", metals: "Metals", commodities: "Commodities and energy", currency: "Currency" },
     noData: "No data",
-    note: "Method: an asset counts as rising when its price is above the selected moving average (3, 6, 12 or 18 months). 12 months is Pring's own rule. Prices come from Yahoo Finance, adjusted for dividends. Near the average, signals can flip back and forth. Stage recommendations and each asset's strong stages are general historical tendencies from Pring's model and sector-rotation research, and they vary from cycle to cycle. This is a teaching tool, not personal investment advice.",
+    note: "Method: an asset counts as rising when its price is above the selected moving average (3, 6, 12 or 18 months). 12 months is Pring's own rule. This is a simplified version of Pring's model that tracks only three funds (IEF for bonds, SPY for stocks, DBC for commodities); Pring's own method uses more indicators, so readings can differ. Stages don't always come in order, and some get skipped. Prices come from Yahoo Finance, adjusted for dividends. Near the average, signals can flip back and forth. Stage recommendations and each asset's strong stages are general historical tendencies from Pring's model and sector-rotation research, and they vary from cycle to cycle. This is a teaching tool, not personal investment advice.",
     num: (n) => String(n),
     fmt: (n, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }),
     date: (s) => new Date(s + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
@@ -1747,6 +1757,20 @@ const T = {
 
 let lang = "fa";
 try { const s = localStorage.getItem("cycle-lang"); if (s === "fa" || s === "en") lang = s; } catch (e) {}
+// Calendar for the Persian page: "fa" = Solar Hijri (شمسی), "gr" = Gregorian (میلادی). English is always Gregorian.
+let cal = "fa";
+try { const c = localStorage.getItem("cycle-cal"); if (c === "fa" || c === "gr") cal = c; } catch (e) {}
+const solar = () => lang === "fa" && cal === "fa";
+const LOC = () => (lang === "en" ? "en-US" : cal === "gr" ? "fa-IR-u-ca-gregory" : "fa-IR");
+const faYear = (y) => Number(y).toLocaleString("fa-IR", { useGrouping: false });
+// Year label for a "YYYY-MM" (or "YYYY") data month, in the chosen calendar
+function yearLbl(s) {
+  if (!s) return "";
+  if (lang !== "fa") return s.slice(0, 4);
+  if (!solar()) return faYear(s.slice(0, 4));
+  const d = new Date((s.length === 4 ? s + "-07" : s.slice(0, 7)) + "-15T12:00:00");
+  return faYear(new Intl.DateTimeFormat("fa-IR-u-nu-latn", { year: "numeric" }).formatToParts(d).find((x) => x.type === "year").value);
+}
 const liveTrend = () => DATA ? Object.fromEntries(ASSETS.map((a) => [a, DATA.assets[a].dir])) : { bonds: 1, stocks: 1, commodities: -1 };
 let sel = liveStageIdx ?? (DATA && DATA.nearest.length ? DATA.nearest[0] - 1 : 0);
 let trend = liveTrend();
@@ -1944,7 +1968,7 @@ function drawOverview(t, f) {
   document.getElementById("ov-story").innerHTML = story;
 
   // 2. Stage by month (last 12 month-ends)
-  const loc = lang === "fa" ? "fa-IR" : "en-US";
+  const loc = LOC();
   document.getElementById("ov-months").innerHTML = H.slice(-12).map((r, i, arr) => {
     const m = new Date(r.month + "-28T12:00:00").toLocaleDateString(loc, { month: "short" });
     const cls = r.stage ? (r.stage <= 3 ? "c" : "e") : "m";
@@ -2514,7 +2538,7 @@ document.getElementById("watch-sort").addEventListener("change", (e) => setWatch
 // [ticker, English short name, Persian short name, stage the textbook rotation chart puts it in]
 const SECTOR_META = [
   ["XLK", "Tech", "فناوری", 1],
-  ["XLY", "Discretionary", "غیرضروری", 1],
+  ["XLY", "Discretionary", "مصرفی اختیاری", 1],
   ["XLC", "Comm. services", "ارتباطات", 2],
   ["XLI", "Industrials", "صنعتی", 2],
   ["XLB", "Materials", "مواد اولیه", 3],
@@ -2547,7 +2571,7 @@ function bestStage(cells) {
 }
 const stageDist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 6 - d); };
 const fmtPct = (v) => (v > 0 ? "+" : "") + T[lang].fmt(v, 1);
-const ym = (s) => (s ? (lang === "fa" ? Number(s.slice(0, 4)).toLocaleString("fa-IR", { useGrouping: false }) : s.slice(0, 4)) : "");
+const ym = yearLbl;
 
 function drawRotation(bt) {
   const t = T[lang];
@@ -3016,7 +3040,7 @@ function drawEcon() {
 // ---- Strategy test ----
 const STRAT_KEYS = ["pring", "trend", "spy", "sixty", "equal"];
 const STRAT_COLORS = { pring: "var(--accent)", trend: "var(--blue)", spy: "var(--ink)", sixty: "var(--teal)", equal: "var(--muted)" };
-const yr = (s) => (lang === "fa" ? Number(s.slice(0, 4)).toLocaleString("fa-IR", { useGrouping: false }) : s.slice(0, 4));
+const yr = yearLbl;
 
 function drawEquity(S) {
   const t = T[lang];
@@ -3034,12 +3058,15 @@ function drawEquity(S) {
     svg.append(el("line", { x1: L, x2: R, y1: y(g), y2: y(g), stroke: "var(--line)", "stroke-width": 1 }));
     svg.append(el("text", { x: L - 8, y: y(g) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--muted)" }, "$" + t.num(g)));
   }
-  // Year ticks every 5 years
+  // Year ticks every 5 years: January, or Farvardin 1 (about 21 March) in the Solar calendar
+  const sol = solar(), stepX = x(1) - x(0);
   dates.forEach((d, i) => {
-    if (d.endsWith("-01") && +d.slice(0, 4) % 5 === 0) {
-      svg.append(el("line", { x1: x(i), x2: x(i), y1: BOT, y2: BOT + 5, stroke: "var(--muted)" }));
-      svg.append(el("text", { x: x(i), y: BOT + 20, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, yr(d)));
-    }
+    if (!d.endsWith(sol ? "-03" : "-01")) return;
+    const y = +d.slice(0, 4) - (sol ? 621 : 0);
+    if (y % 5) return;
+    const xt = sol ? x(i) + stepX * 0.67 : x(i);
+    svg.append(el("line", { x1: xt, x2: xt, y1: BOT, y2: BOT + 5, stroke: "var(--muted)" }));
+    svg.append(el("text", { x: xt, y: BOT + 20, "text-anchor": "middle", "font-size": 11, fill: "var(--muted)" }, lang === "fa" ? faYear(y) : String(y)));
   });
   // Shade the stability split
   const si = dates.findIndex((d) => d >= (ALL.backtest.split || "2010-01"));
@@ -3160,7 +3187,6 @@ function drawAfter() {
   const escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const idx = sel ?? focusIdx();
   const st = String(idx + 1);
-  const yr = (m) => (lang === "fa" ? Number(m.slice(0, 4)).toLocaleString("fa-IR", { useGrouping: false }) : m.slice(0, 4));
   const sg = (v) => `<span class="ltr num">${(v > 0 ? "+" : v < 0 ? "−" : "") + t.fmt(Math.abs(v), 1)}%</span>`;
 
   document.getElementById("t-after").textContent = t.afterT;
@@ -3243,12 +3269,16 @@ function deepState(D = DATA) {
   let since = 0;
   if (stg === 2) for (let i = Hs.length - 1; i >= 0 && Hs[i].stage === 2; i--) since++;
   const cyc = stg === 2 && since <= 2 ? "fresh" : [2, 3, 4].includes(stg) ? "healthy" : stg === 5 ? "late" : stg ? "down" : "mixed";
+  // "Deep buy" needs real stress: high fear (VIX 30+) or a bear-market drop (20%+).
+  // A new stage 2 without it is a strong but ordinary buy sign, shown as "Buy in steps".
+  const stressed = fearLv >= 2 || dropLv >= 2;
   let lv = 0, wait = false;
-  if (cyc === "fresh" || (fearLv === 3 && cyc === "healthy")) lv = 3;
-  else if (dropLv === 3) lv = 2;
+  if ((cyc === "fresh" && stressed) || (fearLv === 3 && cyc === "healthy")) lv = 3;
+  else if (cyc === "fresh" || dropLv === 3) lv = 2;
   else if (fearLv === 3 && (cyc === "down" || cyc === "mixed")) { lv = 1; wait = true; }
   else if (fearLv >= 2 || dropLv >= 1 || stg === 1) lv = 1;
-  return { L, fearV, fearLv, drop, dropLv, stg, since, cyc, lv, wait };
+  const early = cyc === "fresh" && lv === 2;          // stage 2 began, but stocks aren't deeply discounted
+  return { L, fearV, fearLv, drop, dropLv, stg, since, cyc, lv, wait, early };
 }
 
 function drawDeep() {
@@ -3262,7 +3292,7 @@ function drawDeep() {
   const pc = (v, d = 1) => `<span class="ltr num">${(v > 0 ? "+" : v < 0 ? "−" : "") + t.fmt(Math.abs(v), d)}%</span>`;
   const upK = (s) => Math.round((s.pos * s.n) / 100);
 
-  const { fearV, fearLv, drop, dropLv, stg, since, cyc, lv, wait } = deepState();
+  const { fearV, fearLv, drop, dropLv, stg, since, cyc, lv, wait, early } = deepState();
   document.getElementById("t-deep").textContent = t.deepT;
   document.getElementById("t-deep-sub").textContent = t.deepSub(t.num(Number(S ? S.from : 1990)).replace(/[٬,]/g, ""));
   const pill = document.getElementById("deep-pill");
@@ -3273,7 +3303,7 @@ function drawDeep() {
   stale.textContent = L.stale ? t.deepStale : "";
   document.getElementById("deep-zones").innerHTML = t.deepLevels.map((x, i) =>
     `<div class="z${i}${i === lv ? " on" : ""}"${i === lv ? ' aria-current="true"' : ""}><i></i>${x}</div>`).join("");
-  document.getElementById("deep-verdict").textContent = wait ? t.deepWait : t.deepVerdict[lv];
+  document.getElementById("deep-verdict").textContent = wait ? t.deepWait : early ? t.deepVerdictFresh : t.deepVerdict[lv];
 
   let cycTxt;
   const sl = stg ? stageLabel(stg - 1) : "";
@@ -3287,7 +3317,7 @@ function drawDeep() {
     const need = Math.max(0, rule === "band" ? 2 - g : -g);
     cycTxt += " " + t.deepNeed(pc(need, 1));
   }
-  const cycLvCls = { fresh: 3, healthy: 2, late: 1, down: 0, mixed: 0 }[cyc];
+  const cycLvCls = { fresh: early ? 2 : 3, healthy: 2, late: 1, down: 0, mixed: 0 }[cyc];
   const box = (title, cls, label, body) => `<div class="after-box"><h4>${title}</h4><span class="dlv lv${cls}">${label}</span><p>${body}</p></div>`;
   document.getElementById("deep-checks").innerHTML =
     box(t.deepFearT, fearLv, t.deepFearLv[fearLv], t.deepFear(n1(L.vix.now), n1(L.vix.peak), t.date(L.vix.peakDate))) +
@@ -3303,7 +3333,7 @@ function drawDeep() {
     S.events.forEach((e) => {
       const stCell = !e.known ? "–" : e.stage ? `<b>${t.num(e.stage)}</b>` : t.deepMixed;
       rows += `<tr class="${e.r12 == null ? "" : e.r12 > 0 ? "ok" : "bad"}">
-        <td>${new Date(e.date + "T12:00:00").toLocaleDateString(lang === "fa" ? "fa-IR" : "en-US", { year: "numeric", month: "short" })}</td><td>${n1(e.vix)}</td>
+        <td>${new Date(e.date + "T12:00:00").toLocaleDateString(LOC(), { year: "numeric", month: "short" })}</td><td>${n1(e.vix)}</td>
         <td><b class="${e.r12 == null ? "" : e.r12 >= 0 ? "pos" : "neg"}">${e.r12 == null ? "–" : pc(e.r12)}</b></td>
         <td>${e.lower < 0 ? pc(e.lower) : pc(0)}</td><td>${stCell}</td></tr>`;
     });
@@ -3345,6 +3375,9 @@ function render() {
   document.getElementById("t-note").textContent = t.note;
   document.getElementById("lang-fa").setAttribute("aria-pressed", String(lang === "fa"));
   document.getElementById("lang-en").setAttribute("aria-pressed", String(lang === "en"));
+  document.getElementById("cal-pick").hidden = lang !== "fa";
+  document.getElementById("cal-fa").setAttribute("aria-pressed", String(cal === "fa"));
+  document.getElementById("cal-gr").setAttribute("aria-pressed", String(cal === "gr"));
   drawLive(); drawFrame(); drawNext(); drawAfter(); drawDeep(); drawPriceChart(); drawEcon(); drawChart(); drawDetail(); drawChecker(); drawWatch(); drawPlaybook(); drawBacktest(); drawStrategy(); drawHistory();
 }
 
@@ -3384,7 +3417,7 @@ function drawVix() {
   });
 
   const pts = vxSeries(V, vxRange);
-  const loc = lang === "fa" ? "fa-IR" : "en-US";
+  const loc = LOC();
   const NY = { timeZone: "America/New_York" };
   const fmtX = (p, long) => p.intra
     ? new Date(p.x).toLocaleString(loc, Object.assign({}, NY, vxRange === "week" || long ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" }))
@@ -3565,14 +3598,14 @@ function drawPriceChart() {
   // Year ticks
   const years = Math.ceil(n / 12), every = years <= 6 ? 1 : years <= 12 ? 2 : 5;
   // Year marks: January in English; in Persian the solar new year (Farvardin starts around 21 March)
-  const fa = lang === "fa";
+  const fa = solar();
   pts.forEach((p, i) => {
     if (!p.m.endsWith(fa ? "-03" : "-01")) return;
     const yr = Number(p.m.slice(0, 4)) - (fa ? 621 : 0);
     if (yr % every) return;
     const x = fa ? xL(i) + step * 0.67 : xL(i);
     svg.append(el("line", A({ x1: x, x2: x, y1: Hh - padB, y2: Hh - padB + 4, stroke: "var(--muted)" })));
-    svg.append(el("text", A({ x, y: Hh - 8, "text-anchor": "middle" }), fa ? yr.toLocaleString("fa-IR", { useGrouping: false }) : String(yr)));
+    svg.append(el("text", A({ x, y: Hh - 8, "text-anchor": "middle" }), lang === "fa" ? faYear(yr) : String(yr)));
   });
 
   // VIX above 40: a marker under the line in the month it happened
@@ -3611,7 +3644,7 @@ function drawPriceChart() {
     const p = pts[i];
     cross.setAttribute("x1", xC(i)); cross.setAttribute("x2", xC(i)); cross.setAttribute("opacity", 0.35);
     dot.setAttribute("cx", xC(i)); dot.setAttribute("cy", y(p.v)); dot.setAttribute("opacity", 1);
-    const mon = p.now ? t.pcNow + " · " + t.date(DATA.asOf) : new Date(p.m + "-15T12:00:00").toLocaleDateString(lang === "fa" ? "fa-IR" : "en-US", { year: "numeric", month: "short" });
+    const mon = p.now ? t.pcNow + " · " + t.date(DATA.asOf) : new Date(p.m + "-15T12:00:00").toLocaleDateString(LOC(), { year: "numeric", month: "short" });
     tip.innerHTML = `<span>${mon}</span><br><b class="ltr num">${t.fmt(p.v, 0)}</b>`
       + `<span class="st">${p.st ? `<i class="sw" style="background:color-mix(in srgb, var(--st${p.st}) var(--st-deep), #000)"></i>` + stageLabel(p.st - 1) + " · " + t.names[p.st - 1] : `<i class="sw mix"></i>` + t.pcMixed}</span>`
       + (!p.st && p.dirs ? `<span class="mixd">${ASSETS.map((k, j) => `${t.assets[k]} ${p.dirs[j] > 0 ? "↑" : "↓"}`).join(" · ")}</span><span class="mixd">${t.pcNear(
@@ -3647,7 +3680,7 @@ function drawPriceChart() {
     return `<span><i style="background:color-mix(in srgb, var(--st${st}) var(--st-deep), #000)"></i><b>${stageLabel(st - 1)}</b>${r}<em>${t.pcMonths(t.num(k))}</em></span>`;
   }).join("") + `<span><i class="mix"></i><b>${t.pcMixed}</b><em>${t.pcMonths(t.num(pts.filter((p) => !p.st).length))}</em></span>`
     + `<span class="vx"><i>▼</i>${t.pcVix}</span>`;
-  const from = new Date(pts[0].m + "-15T12:00:00").toLocaleDateString(lang === "fa" ? "fa-IR" : "en-US", { year: "numeric", month: "short" });
+  const from = new Date(pts[0].m + "-15T12:00:00").toLocaleDateString(LOC(), { year: "numeric", month: "short" });
   document.getElementById("pc-note").textContent = t.pcNote(from);
 }
 let pcResizeT = null;
@@ -3718,6 +3751,13 @@ function setLang(l) {
 }
 document.getElementById("lang-fa").addEventListener("click", () => setLang("fa"));
 document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
+function setCal(c) {
+  cal = c;
+  try { localStorage.setItem("cycle-cal", c); } catch (e) {}
+  render();
+}
+document.getElementById("cal-fa").addEventListener("click", () => setCal("fa"));
+document.getElementById("cal-gr").addEventListener("click", () => setCal("gr"));
 render();
 // Installable app: offline copy when served from the website (not when opened as a local file)
 if ("serviceWorker" in navigator && location.protocol === "https:") {
