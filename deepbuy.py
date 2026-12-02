@@ -12,6 +12,7 @@ study()  the history behind the meter (built with the weekly backtest):
 Standard library only. Data from Yahoo Finance (^VIX, ^GSPC daily since 1990).
 """
 import json
+import sys
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -22,6 +23,7 @@ CALM = 30.0               # back-to-calm level after a spike
 WATCH = 30.0              # "high fear" level
 GAP_DAYS = 126            # a new VIX episode needs ~6 calm months since the last close above 40
 HEALTHY = (2, 3, 4)       # stages where a VIX spike was a scare inside a healthy cycle
+ETPS = ("VXX", "UVXY", "SVIX")   # VIX-futures funds the VIX chart can show next to VIX
 
 
 def fetch_daily(symbol, start=START, retries=3):
@@ -80,6 +82,46 @@ def _r(x, d=2):
     return None if x is None else round(x, d)
 
 
+def _align_daily(dates, series):
+    """Closes of series [(date, close)] on the given dates; None where it has none."""
+    m = dict(series)
+    return [_r(m.get(d)) for d in dates]
+
+
+def _align_intra(ts, got, within=1800):
+    """For each timestamp, the last bar of got at or before it (no older than 30 minutes)."""
+    T, V, out, j = got["t"], got["v"], [], 0
+    for t in ts:
+        while j + 1 < len(T) and T[j + 1] <= t:
+            j += 1
+        out.append(V[j] if T and T[j] <= t and t - T[j] <= within else None)
+    return out
+
+
+def etp_lines(five, intra):
+    """VXX, UVXY and SVIX lined up with the VIX chart's points. A fund that fails is left out."""
+    dates = [d for d, _ in five]
+    start = int(datetime.strptime(dates[0], "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) - 86400
+    out = {}
+    for sym in ETPS:
+        try:
+            hist = _align_daily(dates, fetch_daily(sym, start=start))
+        except Exception as exc:
+            print(f"{sym} history failed: {exc}", file=sys.stderr)
+            continue
+        if not any(v is not None for v in hist):
+            continue
+        rec = {"hist": hist, "intra": {}}
+        for key, rng, iv in (("day", "1d", "5m"), ("week", "5d", "30m")):
+            if key in intra:
+                try:
+                    rec["intra"][key] = _align_intra(intra[key]["t"], fetch_intraday(sym, rng, iv))
+                except Exception:
+                    pass                                    # that view shows VIX alone
+        out[sym] = rec
+    return out
+
+
 def live(vix=None, spx=None):
     """Today's fear and drop readings."""
     vix = vix or fetch_daily("^VIX")
@@ -111,6 +153,7 @@ def live(vix=None, spx=None):
             "spark": {"dates": [d for d, _ in spark], "v": [_r(v, 1) for _, v in spark]},
             "hist": {"d": [d for d, _ in five], "v": [_r(v, 2) for _, v in five]},   # chart: Month to 5 years
             "intra": intra,                                                         # chart: Today and Week
+            "etp": etp_lines(five, intra),                                          # chart: optional VXX / UVXY / SVIX lines
         },
         "spx": {"now": _r(now_v), "date": now_d, "high": _r(high_v), "highDate": high_d,
                 "drop": _r((now_v / high_v - 1) * 100)},

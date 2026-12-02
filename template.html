@@ -148,6 +148,14 @@ nav a.on svg { color: var(--accent); }
 .vx-block .seg button { padding: 7px 11px; }
 .vx-block .seg button:disabled { opacity: .4; cursor: default; }
 .vx-block .bt-note { margin-bottom: 22px; }
+.vx-etp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
+.vx-etp[hidden] { display: none; }
+.vx-etp .lbl { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.vx-etp button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 700 12.5px var(--font-num); cursor: pointer; direction: ltr; }
+.vx-etp button i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; }
+.vx-etp button[aria-pressed="true"] { color: var(--ink); border-color: var(--c); }
+.vx-etp button[aria-pressed="true"] i { background: var(--c); }
+.vx-etp button:disabled { opacity: .4; cursor: default; }
 .vx-stats { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
 .vx-stats b { color: var(--ink); font-family: var(--font-num); }
 svg.pc.vx { height: 260px; }
@@ -883,6 +891,7 @@ table.deep-tab tr.bad td:last-child b { color: var(--down); }
           <h3 class="bt-sub" id="t-vx"></h3>
           <div class="seg" role="group" id="vx-range"></div>
         </div>
+        <div class="vx-etp" id="vx-etp" role="group" hidden></div>
         <p class="vx-stats" id="vx-stats"></p>
         <div class="pc-box" id="vx-box">
           <svg class="pc vx" id="vx" role="img"></svg>
@@ -1250,6 +1259,10 @@ const T = {
     vxZone: { calm: "آرام", watch: "نگرانی", high: "ترس زیاد", fear: "ترس شدید" },
     vxStats: (now, hi, lo, chg) => `آخرین ${now} · بیشترین ${hi} · کمترین ${lo} · تغییر در این بازه ${chg}`,
     vxNy: "(وقت نیویورک)",
+    vxEtpLbl: "مقایسه با:",
+    vxEtpNone: "برای این بازه داده‌ای نیست",
+    vxCmpStats: (items) => `تغییر در این بازه: ${items}`,
+    vxEtpNote: "در حالت مقایسه، همه خطوط درصد تغییر از ابتدای بازه را نشان می‌دهند. VXX قراردادهای آتی کوتاه‌مدت VIX را دنبال می‌کند و UVXY همین را با ضریب ۱٫۵ برابر؛ SVIX برعکس آن است و وقتی ترس کم می‌شود بالا می‌رود. به‌خاطر هزینه تمدید قراردادهای آتی، VXX و UVXY در بلندمدت ارزش از دست می‌دهند و یک‌به‌یک همراه VIX حرکت نمی‌کنند.",
     vxNoIntra: "داده درون‌روزی در دسترس نیست",
     vxIntraNote: "امروز و هفته: داده‌های درون‌روزی آخرین جلسه‌های معاملاتی تا زمان ساخت صفحه (روزی یک بار)، نه قیمت زنده.",
     vxNote: "بالای ۳۰ (زرد): ترس زیاد. بالای ۴۰ (سبز): ترس شدید، که در مراحل ۲ تا ۴ معمولاً فرصت خرید بوده است. روی نمودار بزنید یا نشانگر را حرکت دهید تا عدد هر روز را ببینید.",
@@ -1569,6 +1582,10 @@ const T = {
     vxZone: { calm: "Calm", watch: "Worry", high: "High fear", fear: "Extreme fear" },
     vxStats: (now, hi, lo, chg) => `Last ${now} · high ${hi} · low ${lo} · change over this range ${chg}`,
     vxNy: "(New York time)",
+    vxEtpLbl: "Compare:",
+    vxEtpNone: "No data for this range",
+    vxCmpStats: (items) => `Change over this range: ${items}`,
+    vxEtpNote: "In compare mode every line shows the % change since the start of the range. VXX tracks short-term VIX futures and UVXY does the same at 1.5×; SVIX is the opposite and rises when fear falls. Because of futures roll costs, VXX and UVXY lose value over time and don't move one-for-one with VIX.",
     vxNoIntra: "Intraday data not available",
     vxIntraNote: "Today and Week: intraday data from the latest sessions as of the page build (once a day), not live prices.",
     vxNote: "Above 30 (yellow): high fear. Above 40 (green): extreme fear, which in stages 2–4 has usually been a buying chance. Tap or move over the chart to see any day's value.",
@@ -3385,16 +3402,21 @@ function render() {
 let vxRange = "year";
 try { const r = localStorage.getItem("cycle-vx-range"); if (["day", "week", "month", "year", "y3", "y5"].includes(r)) vxRange = r; } catch (e) {}
 const VX_DAYS = { month: 21, year: 252, y3: 756, y5: 1260 };
+// Optional VIX-futures fund lines (off by default)
+const VX_ETP = [{ k: "VXX", c: "var(--sky)" }, { k: "UVXY", c: "var(--pink)" }, { k: "SVIX", c: "var(--blue)" }];
+let vxEtp = [];
+try { const e = JSON.parse(localStorage.getItem("cycle-vx-etp") || "[]"); if (Array.isArray(e)) vxEtp = e.filter((k) => VX_ETP.some((o) => o.k === k)); } catch (e) {}
 function vxSeries(V, k) {
   if (k === "day" || k === "week") {
     const I = V.intra && V.intra[k];
     if (!I || !I.t || I.t.length < 4) return null;
-    return I.t.map((tt, i) => ({ x: tt * 1000, v: I.v[i], intra: true }));
+    return I.t.map((tt, i) => ({ x: tt * 1000, v: I.v[i], intra: true, j: i }));
   }
   const Hd = V.hist;
   if (!Hd || !Hd.d.length) return null;
   const n = VX_DAYS[k];
-  return Hd.d.slice(-n).map((d, i, arr) => ({ x: Date.parse(d + "T21:00:00Z"), d, v: Hd.v.slice(-n)[i] }));
+  const j0 = Math.max(0, Hd.d.length - n);
+  return Hd.d.slice(-n).map((d, i) => ({ x: Date.parse(d + "T21:00:00Z"), d, v: Hd.v.slice(-n)[i], j: j0 + i }));
 }
 function drawVix() {
   const t = T[lang];
@@ -3417,6 +3439,32 @@ function drawVix() {
   });
 
   const pts = vxSeries(V, vxRange);
+  const E = V.etp || {};
+  const etpAt = (k, p) => { const s = E[k]; const a = s && (p.intra ? s.intra && s.intra[vxRange] : s.hist); return a ? a[p.j] ?? null : null; };
+  const hasData = (k) => pts.some((p) => etpAt(k, p) != null);
+  const avail = VX_ETP.filter((o) => E[o.k]);
+  const chips = document.getElementById("vx-etp");
+  chips.replaceChildren();
+  chips.hidden = !avail.length;
+  chips.setAttribute("aria-label", t.vxEtpLbl);
+  if (avail.length) chips.append(h("span", "lbl", t.vxEtpLbl));
+  avail.forEach((o) => {
+    const b = h("button", null);
+    b.type = "button";
+    b.style.setProperty("--c", o.c);
+    b.append(h("i"), o.k);
+    b.setAttribute("aria-pressed", String(vxEtp.includes(o.k)));
+    if (!hasData(o.k)) { b.disabled = true; b.title = t.vxEtpNone; }
+    b.addEventListener("click", () => {
+      vxEtp = vxEtp.includes(o.k) ? vxEtp.filter((k) => k !== o.k) : vxEtp.concat(o.k);
+      try { localStorage.setItem("cycle-vx-etp", JSON.stringify(vxEtp)); } catch (e) {}
+      drawVix();
+      document.querySelector(`#vx-etp button[aria-pressed]:nth-of-type(${avail.indexOf(o) + 1})`)?.focus();
+    });
+    chips.append(b);
+  });
+  const on = avail.filter((o) => vxEtp.includes(o.k) && hasData(o.k));
+  const cmp = on.length > 0;
   const loc = LOC();
   const NY = { timeZone: "America/New_York" };
   const fmtX = (p, long) => p.intra
@@ -3426,8 +3474,18 @@ function drawVix() {
   const hi = Math.max(...vals), lo = Math.min(...vals), first = vals[0], last = vals[vals.length - 1];
   const ltr = (x) => `<b class="ltr">${x}</b>`;
   const chg = last - first;
-  document.getElementById("vx-stats").innerHTML = t.vxStats(ltr(t.fmt(last, 1)), ltr(t.fmt(hi, 1)), ltr(t.fmt(lo, 1)),
-    ltr((chg > 0 ? "+" : chg < 0 ? "−" : "") + t.fmt(Math.abs(chg), 1)));
+  const sgn = (v, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + t.fmt(Math.abs(v), d);
+  // Compare mode: every line as % change from its first value in the range
+  const lines = [{ k: "VIX", c: "var(--ink)", raw: vals }].concat(on.map((o) => ({ k: o.k, c: o.c, raw: pts.map((p) => etpAt(o.k, p)) })));
+  lines.forEach((L) => {
+    const i0 = L.raw.findIndex((v) => v != null);
+    L.pct = L.raw.map((v) => (v == null || i0 < 0 ? null : (v / L.raw[i0] - 1) * 100));
+    const lastI = L.raw.map((v, i) => (v != null ? i : -1)).reduce((a, b) => Math.max(a, b), -1);
+    L.chg = lastI < 0 ? null : L.pct[lastI];
+  });
+  document.getElementById("vx-stats").innerHTML = cmp
+    ? t.vxCmpStats(lines.map((L) => `<span class="ltr" style="white-space:nowrap">${L.k} <b>${sgn(L.chg)}%</b></span>`).join(" · "))
+    : t.vxStats(ltr(t.fmt(last, 1)), ltr(t.fmt(hi, 1)), ltr(t.fmt(lo, 1)), ltr(sgn(chg)));
 
   const svg = document.getElementById("vx");
   svg.setAttribute("aria-label", t.vxT);
@@ -3436,16 +3494,30 @@ function drawVix() {
   const W = svg.clientWidth || 800, Hh = svg.clientHeight || 260;
   svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
   const padL = 8, padR = 74, padT = 10, padB = 24;
-  const ymin = Math.max(0, Math.min(lo * 0.9, 12)), ymax = Math.max(44, hi * 1.06);
+  let ymin = Math.max(0, Math.min(lo * 0.9, 12)), ymax = Math.max(44, hi * 1.06);
+  if (cmp) {
+    const all = lines.flatMap((L) => L.pct).filter((v) => v != null).concat(0);
+    const a = Math.min(...all), b = Math.max(...all), pad = Math.max(2, (b - a) * 0.06);
+    ymin = a - pad; ymax = b + pad;
+  }
   const n = pts.length;
   const x = (i) => padL + (n === 1 ? 0 : (i / (n - 1)) * (W - padL - padR));
   const y = (v) => padT + (1 - (v - ymin) / (ymax - ymin)) * (Hh - padT - padB);
   const A = (o) => o;
+  if (cmp) {
+    // % grid with a solid zero line
+    const span = ymax - ymin, steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+    const step = steps.find((s) => span / s <= 6) || 2000;
+    for (let g = Math.ceil(ymin / step) * step; g <= ymax; g += step) {
+      svg.append(el("line", A({ x1: padL, x2: W - padR, y1: y(g), y2: y(g), stroke: g === 0 ? "var(--muted)" : "var(--line)", "stroke-width": 1 })));
+      svg.append(el("text", A({ x: W - padR + 6, y: y(g) + 4 }), (g > 0 ? "+" : g < 0 ? "−" : "") + t.num(Math.abs(g)) + "%"));
+    }
+  }
   // Fear zones: 30-40 high fear, 40+ extreme fear (historically a buying chance in stages 2-4)
   const band = (a, b, col, pct) => svg.append(el("rect", A({ x: padL, width: W - padL - padR, y: y(Math.min(b, ymax)), height: Math.max(0, y(a) - y(Math.min(b, ymax))), style: `fill:color-mix(in srgb, var(${col}) ${pct}%, transparent)` })));
-  band(30, 40, "--warn", 14);
-  band(40, ymax, "--up", 16);
-  [[20, t.vxZone.watch], [30, t.vxZone.high], [40, t.vxZone.fear]].forEach(([lv, lbl]) => {
+  if (!cmp) band(30, 40, "--warn", 14);
+  if (!cmp) band(40, ymax, "--up", 16);
+  (cmp ? [] : [[20, t.vxZone.watch], [30, t.vxZone.high], [40, t.vxZone.fear]]).forEach(([lv, lbl]) => {
     if (lv < ymin || lv > ymax) return;
     svg.append(el("line", A({ x1: padL, x2: W - padR, y1: y(lv), y2: y(lv), stroke: lv === 20 ? "var(--line)" : lv === 30 ? "var(--warn)" : "var(--up)", "stroke-width": lv === 20 ? 1 : 1.5, "stroke-dasharray": lv === 20 ? "" : "5 4" })));
     svg.append(el("text", A({ x: W - padR + 6, y: y(lv) + 4 }), `${t.num(lv)} ${lbl}`));
@@ -3457,11 +3529,22 @@ function drawVix() {
     const tx = el("text", A({ x: x(i), y: Hh - 6, "text-anchor": k === 0 ? "start" : k === nT - 1 ? "end" : "middle" }), fmtX(pts[i]));
     svg.append(tx);
   }
+  // Compare mode: one line per series (gaps where a fund has no data), VIX on top
+  if (cmp) {
+    lines.slice().reverse().forEach((L) => {
+      let pen = false;
+      const dd = L.pct.map((v, i) => { if (v == null) { pen = false; return ""; } const s = (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = true; return s; }).join("");
+      svg.append(el("path", A({ d: dd, fill: "none", stroke: "var(--surface)", "stroke-width": 4.5, "stroke-linejoin": "round", opacity: 0.85 })));
+      svg.append(el("path", A({ d: dd, fill: "none", stroke: L.c, "stroke-width": L.k === "VIX" ? 2.2 : 1.8, "stroke-linejoin": "round", "stroke-linecap": "round" })));
+    });
+  }
   // Line, with a surface halo so it reads over the zones
   const d = pts.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p.v).toFixed(1)).join("");
-  svg.append(el("path", A({ d, fill: "none", stroke: "var(--surface)", "stroke-width": 5, "stroke-linejoin": "round", opacity: 0.85 })));
-  svg.append(el("path", A({ d, fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" })));
-  svg.append(el("circle", A({ cx: x(n - 1), cy: y(last), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 })));
+  if (!cmp) {
+    svg.append(el("path", A({ d, fill: "none", stroke: "var(--surface)", "stroke-width": 5, "stroke-linejoin": "round", opacity: 0.85 })));
+    svg.append(el("path", A({ d, fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" })));
+    svg.append(el("circle", A({ cx: x(n - 1), cy: y(last), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 })));
+  }
 
   // Crosshair + tooltip
   const cross = el("line", A({ y1: padT, y2: Hh - padB, stroke: "var(--ink)", "stroke-width": 1, opacity: 0, "pointer-events": "none" }));
@@ -3476,8 +3559,11 @@ function drawVix() {
     const i = Math.max(0, Math.min(n - 1, Math.round(((px - padL) / (W - padL - padR)) * (n - 1))));
     const p = pts[i];
     cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", 0.35);
-    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(p.v)); dot.setAttribute("opacity", 1);
-    tip.innerHTML = `<span>${fmtX(p, true)}${p.intra ? " " + t.vxNy : ""}</span><br><b class="ltr num">VIX ${t.fmt(p.v, 2)}</b><span class="st">${zoneOf(p.v)}</span>`;
+    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(cmp ? lines[0].pct[i] : p.v)); dot.setAttribute("opacity", 1);
+    const head = `<span>${fmtX(p, true)}${p.intra ? " " + t.vxNy : ""}</span>`;
+    tip.innerHTML = cmp
+      ? head + lines.map((L) => `<br><b class="ltr num" style="color:${L.c}">${L.k} ${L.raw[i] == null ? "–" : (L.k === "VIX" ? "" : "$") + t.fmt(L.raw[i], 2) + "  (" + sgn(L.pct[i]) + "%)"}</b>`).join("")
+      : head + `<br><b class="ltr num">VIX ${t.fmt(p.v, 2)}</b><span class="st">${zoneOf(p.v)}</span>`;
     tip.hidden = false;
     const bx = box.getBoundingClientRect();
     const tx = (x(i) / W) * r.width + (r.left - bx.left), tw = tip.offsetWidth;
@@ -3487,7 +3573,7 @@ function drawVix() {
   hit.addEventListener("pointermove", show);
   hit.addEventListener("pointerdown", show);
   hit.addEventListener("pointerleave", hide);
-  document.getElementById("vx-note").textContent = (pts[0].intra ? t.vxIntraNote + " " : "") + t.vxNote;
+  document.getElementById("vx-note").textContent = (pts[0].intra ? t.vxIntraNote + " " : "") + (cmp ? t.vxEtpNote : t.vxNote);
 }
 let vxResizeT = null;
 window.addEventListener("resize", () => { clearTimeout(vxResizeT); vxResizeT = setTimeout(drawVix, 150); });
