@@ -593,6 +593,8 @@ table.play-tab th small { display: block; font-weight: 500; color: var(--muted);
 table.play-tab th.on { background: var(--sel); border-radius: 8px; }
 table.play-tab td.lbl { text-align: start; font-weight: 600; white-space: nowrap; }
 table.play-tab td.lbl .sym { font-size: 12px; color: var(--muted); font-weight: 500; }
+small.cos { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+body.fa small.cos { text-align: right; }
 table.play-tab td.ps { border-radius: 8px; font-weight: 800; font-size: 14px; letter-spacing: .05em; direction: ltr; min-width: 44px; }
 table.play-tab td.ps.pp { background: color-mix(in srgb, var(--up) 82%, #000); color: #fff; }
 table.play-tab td.ps.p { background: color-mix(in srgb, var(--up) 22%, transparent); color: var(--ink); }
@@ -1314,6 +1316,7 @@ const T = {
     chgScore: (a, b) => `امتیاز اقتصاد: ${a} ← ${b}`,
     chgDeep: (a, b) => `سنج خرید عمیق: ${a} ← ${b}`,
     playT: (st) => `نقشه بخش‌ها برای ${st}`,
+    sampleCos: "نمونه شرکت‌ها",
     playSub: "کدام بخش‌های بازار سهام را بیشتر یا کمتر داشته باشیم. سه منبع کنار هم: داده‌های خود این سایت از ۱۹۹۸، نمودار کتابی پرینگ، و پژوهش فیدلیتی (۱۹۶۲ تا ۲۰۲۰). هر چه منابع بیشتری هم‌نظر باشند، نتیجه محکم‌تر است.",
     playFav: "بیشتر داشته باشید", playAvoid: "کمتر داشته باشید یا دوری کنید",
     playSrc: { data: "داده ما", book: "کتاب پرینگ", fid: "فیدلیتی" },
@@ -1322,7 +1325,7 @@ const T = {
     playAllT: "همه مراحل (داده‌های خود ما)",
     playTip: (avg, hit, n) => `${avg}٪ در سال نسبت به S&P 500 · در ${hit}٪ ماه‌ها بهتر · ${n} ماه`,
     playKey: { pp: "قوی و معتبر", p: "تمایل مثبت", z: "الگوی روشنی نیست", m: "تمایل منفی", mm: "ضعیف و معتبر", s: "داده کم" },
-    playNote: "++ و −− یعنی نتیجه از نظر آماری معتبر است (|t| ≥ ۲). + و − یعنی بخش دست‌کم ۲٪ در سال بهتر یا بدتر بوده و در بیش از ۵۵٪ (یا کمتر از ۴۵٪) ماه‌ها از S&P 500 جلو یا عقب بوده است. نام فاز فیدلیتی زیر هر مرحله تقریبی است، چون دو روش متفاوت ساخته شده‌اند. این یک ابزار آموزشی است، نه توصیه سرمایه‌گذاری.",
+    playNote: "++ و −− یعنی نتیجه از نظر آماری معتبر است (|t| ≥ ۲). + و − یعنی بخش دست‌کم ۲٪ در سال بهتر یا بدتر بوده و در بیش از ۵۵٪ (یا کمتر از ۴۵٪) ماه‌ها از S&P 500 جلو یا عقب بوده است. نام فاز فیدلیتی زیر هر مرحله تقریبی است، چون دو روش متفاوت ساخته شده‌اند. این یک ابزار آموزشی است، نه توصیه سرمایه‌گذاری. بخش‌ها همان صندوق‌های Select Sector SPDR (استیت استریت) هستند که هر کدام یک شاخص بخشی از S&P 500 را دنبال می‌کند؛ نمادها متعلق به صندوق‌ها هستند نه خود شاخص‌ها، و ترکیب صندوق‌ها ممکن است تغییر کند. نشانگر را روی هر بخش ببرید تا نام شاخص را ببینید.",
     fidPhase: { early: "≈ ابتدای چرخه", mid: "≈ میانه چرخه", late: "≈ اواخر چرخه", rec: "≈ رکود" },
     fidPhaseTip: "نام تقریبی همین مرحله در چرخه چهارفازی فیدلیتی",
     todaySectors: (fav, avo) => `بخش‌ها: <b>بیشتر</b> ${fav} · <b>کمتر</b> ${avo}`,
@@ -1637,6 +1640,7 @@ const T = {
     chgScore: (a, b) => `Economy score: ${a} → ${b}`,
     chgDeep: (a, b) => `Deep buy meter: ${a} → ${b}`,
     playT: (st) => `Sector playbook for ${st}`,
+    sampleCos: "Sample companies",
     playSub: "Which stock-market sectors to hold more or less of. Three sources side by side: this site's own data since 1998, Pring's textbook chart, and Fidelity's research (1962–2020). The more sources agree, the firmer the call.",
     playFav: "Favor", playAvoid: "Hold less or avoid",
     playSrc: { data: "Our data", book: "Pring's book", fid: "Fidelity" },
@@ -1645,7 +1649,7 @@ const T = {
     playAllT: "Every stage (our own data)",
     playTip: (avg, hit, n) => `${avg}% a year vs. the S&P 500 · better in ${hit}% of months · ${n} months`,
     playKey: { pp: "Strong, reliable", p: "Leans positive", z: "No clear pattern", m: "Leans negative", mm: "Weak, reliable", s: "Little data" },
-    playNote: "++ and −− mean the result is statistically reliable (|t| ≥ 2). + and − mean the sector did at least 2% a year better or worse and beat (or lagged) the S&P 500 in more than 55% (or under 45%) of months. The Fidelity phase under each stage is approximate, because the two frameworks are built differently. This is an educational tool, not investment advice.",
+    playNote: "++ and −− mean the result is statistically reliable (|t| ≥ 2). + and − mean the sector did at least 2% a year better or worse and beat (or lagged) the S&P 500 in more than 55% (or under 45%) of months. The Fidelity phase under each stage is approximate, because the two frameworks are built differently. Sectors are the State Street Select Sector SPDR funds, each tracking one S&P 500 sector index; tickers belong to the funds, not the indexes, and fund holdings change over time. Hover a sector to see its index. This is an educational tool, not investment advice.",
     fidPhase: { early: "≈ early cycle", mid: "≈ mid cycle", late: "≈ late cycle", rec: "≈ recession" },
     fidPhaseTip: "Approximate name of this stage in Fidelity's four-phase cycle",
     todaySectors: (fav, avo) => `Sectors: <b>favor</b> ${fav} · <b>less</b> ${avo}`,
@@ -2519,7 +2523,9 @@ function drawWatch() {
     }
     const tr = h("tr", inFavor ? "fit" : "");
     const name = h("td");
-    name.append(h("span", null, w[lang] + " "), h("span", "sym mono", w.symbol));
+    const inf = SECTOR_INFO[w.symbol];
+    name.append(h("span", null, (inf && lang === "fa" ? inf.fa : w[lang]) + " "), h("span", "sym mono", w.symbol));
+    if (inf) { name.title = sectorTip(w.symbol); name.append(h("small", "cos ltr", inf.top.join(" · "))); }
     const st = h("span", "st");
     for (let i = 1; i <= 6; i++) st.append(h("span", (w.stages.includes(i) ? "on" : "") + (i === sel + 1 ? " cur" : ""), t.num(i)));
     const stTd = h("td");
@@ -2554,18 +2560,34 @@ document.getElementById("watch-sort").addEventListener("change", (e) => setWatch
 // ---- Sector rotation chart + backtest ----
 // [ticker, English short name, Persian short name, stage the textbook rotation chart puts it in]
 const SECTOR_META = [
-  ["XLK", "Tech", "فناوری", 1],
+  ["XLK", "Tech", "فناوری اطلاعات", 1],
   ["XLY", "Discretionary", "مصرفی اختیاری", 1],
-  ["XLC", "Comm. services", "ارتباطات", 2],
-  ["XLI", "Industrials", "صنعتی", 2],
+  ["XLC", "Comm. services", "خدمات ارتباطی", 2],
+  ["XLI", "Industrials", "صنایع", 2],
   ["XLB", "Materials", "مواد اولیه", 3],
   ["XLE", "Energy", "انرژی", 3],
-  ["XLP", "Staples", "ضروری", 4],
-  ["XLV", "Health care", "سلامت", 5],
+  ["XLP", "Staples", "مصرفی ضروری", 4],
+  ["XLV", "Health care", "بهداشت و درمان", 5],
   ["XLU", "Utilities", "خدمات عمومی", 5],
-  ["XLF", "Financials", "مالی", 6],
-  ["XLRE", "Real estate", "املاک", 6],
+  ["XLF", "Financials", "خدمات مالی", 6],
+  ["XLRE", "Real estate", "املاک و مستغلات", 6],
 ];
+// Select Sector SPDR funds (State Street): the index each fund tracks, its Persian name and two sample companies.
+// Tickers belong to the funds, not the indexes; fund holdings change over time.
+const SECTOR_INFO = {
+  XLRE: { idx: "Real Estate Select Sector Index", fa: "املاک و مستغلات", top: ["Prologis", "Equinix"] },
+  XLU:  { idx: "Utilities Select Sector Index", fa: "خدمات عمومی", top: ["NextEra", "Duke"] },
+  XLP:  { idx: "Consumer Staples Select Sector Index", fa: "کالاهای مصرفی ضروری", top: ["Walmart", "Costco"] },
+  XLB:  { idx: "Materials Select Sector Index", fa: "فلزات و مواد اولیه", top: ["Linde", "Newmont"] },
+  XLC:  { idx: "Communication Services Select Sector Index", fa: "خدمات ارتباطی", top: ["Meta", "Disney"] },
+  XLK:  { idx: "Technology Select Sector Index", fa: "فناوری اطلاعات", top: ["NVIDIA", "Microsoft"] },
+  XLF:  { idx: "Financial Select Sector Index", fa: "خدمات مالی", top: ["Visa", "Mastercard"] },
+  XLV:  { idx: "Health Care Select Sector Index", fa: "بهداشت و درمان", top: ["Lilly", "Pfizer"] },
+  XLE:  { idx: "Energy Select Sector Index", fa: "انرژی", top: ["ExxonMobil", "Chevron"] },
+  XLI:  { idx: "Industrial Select Sector Index", fa: "صنایع", top: ["CAT", "Boeing"] },
+  XLY:  { idx: "Consumer Discretionary Select Sector Index", fa: "کالاهای مصرفی اختیاری", top: ["Tesla", "McDonald's"] },
+};
+const sectorTip = (sym) => { const i = SECTOR_INFO[sym]; return i ? `${i.idx} · ${T[lang].sampleCos}: ${i.top.join(", ")}` : ""; };
 const CLASS_KEYS = ["bonds", "stocks", "commodities", "gold", "cash"];
 let btMode = "data";
 const btData = () => {
@@ -2760,7 +2782,7 @@ function drawPlaybook() {
     const src = side === "fav"
       ? [["data", r.fav.data, PLAY_SYM[r.mk]], ["book", r.fav.book], ["fid", r.fav.fid]]
       : [["data", r.avo.data, PLAY_SYM[r.mk]], ["fid", r.avo.fid]];
-    return `<li><b>${escH(r.name)}</b><span class="sym ltr">${r.sym}</span><span class="src">${src.filter(([, on]) => on)
+    return `<li title="${escH(sectorTip(r.sym))}"><b>${escH(r.name)}</b><span class="sym ltr">${r.sym}</span><span class="src">${src.filter(([, on]) => on)
       .map(([k, , sym]) => `<em class="on">${escH(t.playSrc[k])}${sym ? ` <span class="ltr">${sym}</span>` : ""}</em>`).join("")}</span></li>`;
   };
   const box = (cls, icon, title, arr, side) => `<div class="play-box ${cls}"><h4><i>${icon}</i>${escH(title)}</h4>`
@@ -2774,7 +2796,9 @@ function drawPlaybook() {
   let html = `<tr><th>${escH(t.colSector)}</th>` + STAGES.map((_, i) =>
     `<th class="${i === sel ? "on" : ""}">${escH(stageLabel(i))}<small>${escH(t.fidPhase[FID_PHASE[i + 1]])}</small></th>`).join("") + `</tr>`;
   SECTOR_META.forEach(([sym, en, fa, chartStage]) => {
-    html += `<tr><td class="lbl">${escH(lang === "fa" ? fa : en)} <span class="sym">${sym}</span></td>`;
+    const inf = SECTOR_INFO[sym];
+    html += `<tr><td class="lbl" title="${escH(sectorTip(sym))}">${escH(lang === "fa" ? fa : en)} <span class="sym">${sym}</span>`
+      + (inf ? `<small class="cos ltr">${escH(inf.top.join(" · "))}</small>` : "") + `</td>`;
     for (let s2 = 1; s2 <= 6; s2++) {
       const c = bt.sectors[sym] && bt.sectors[sym][s2];
       const mk = playMark(c);
